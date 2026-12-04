@@ -310,8 +310,8 @@ def s_param_dict_to_network(
                 # Upper-triangle-only output: the entry is stored transposed
                 name = f"S{j + 1}{i + 1}"
 
-            real = np.array(s_param_dict[f"{name}_real"]).squeeze()
-            imag = np.array(s_param_dict[f"{name}_imag"]).squeeze()
+            real = np.asarray(s_param_dict[f"{name}_real"]).reshape(-1)
+            imag = np.asarray(s_param_dict[f"{name}_imag"]).reshape(-1)
 
             if real.shape[0] != num_freq or imag.shape[0] != num_freq:
                 raise ValueError(

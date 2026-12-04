@@ -8,7 +8,11 @@ import pytest
 skrf = pytest.importorskip("skrf")
 
 from orca.geometry.presets import InductorOcta, TransformerOcta
-from orca.utils.postprocessing import _first_inductive_to_capacitive, differential_impedance
+from orca.utils.postprocessing import (
+    _first_inductive_to_capacitive,
+    differential_impedance,
+    s_param_dict_to_network,
+)
 
 FREQUENCIES = np.linspace(0.0, 20e9, 81)
 L_DIFF = 2e-9
@@ -203,3 +207,19 @@ def test_srf_ignores_sign_noise_just_above_dc():
     reactance = np.array([2e-15, 0.0068, -0.019, 0.0017, 0.020, 388, 373, 299, 152, -15.9, -127])
 
     assert _first_inductive_to_capacitive(frequencies, reactance) == pytest.approx(397.8, abs=0.1)
+
+
+@pytest.mark.parametrize("shape", [(1, 1), (1,), ()])
+def test_a_single_frequency_point_builds_a_network(shape):
+    outputs = {
+        f"S{i}{j}_{part}": np.full(shape, 0.1 * i + 0.01 * j)
+        for i in (1, 2)
+        for j in (1, 2)
+        for part in ("real", "imag")
+    }
+
+    n_ports, network, _ = s_param_dict_to_network(outputs, np.array([1e9]))
+
+    assert n_ports == 2
+    assert network.s.shape == (1, 2, 2)
+    assert network.s[0, 1, 0] == pytest.approx(0.21 + 0.21j)

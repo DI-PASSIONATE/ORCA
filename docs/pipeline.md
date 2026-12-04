@@ -46,7 +46,7 @@ Writes `<name>_drc_report.csv` (counts per layout) and `<name>_drc.csv` (the lay
 Turns each layout that passed DRC (or all of them, if the stage did not run) into a Palace model with [gds2palace](https://github.com/VolkerMuehlhaus/gds2palace_ihp_sg13g2), from the geometry's `stackup_xml`, `simconfig_filename` and `simulation_ports(params)`. Conversions run in parallel.
 
 - A sample that cannot be meshed, or takes longer than `timeout` (180 s), is logged and skipped.
-- A mesh whose worst element quality (gmsh's `minSICN`: 1 for a regular tetrahedron, 0 for a flat one) is at or below `min_element_quality` (`1e-6`) is left out, since Palace cannot solve it. If this happens often, the simcfg's `refined_cellsize` may be too coarse.
+- A mesh whose worst element quality (gmsh's `minSICN`: 1 for a regular tetrahedron, 0 for a flat one) is at or below `min_element_quality` (`1e-6`), or that has no volume elements, is left out, since Palace cannot solve it. If this happens often, the simcfg's `refined_cellsize` may be too coarse.
 - Meshes below `warn_element_quality` (`1e-4`) are kept and listed in a warning. `palace_sims/<name>_mesh_report.csv` has the quality of every mesh.
 
 ## Stage 4 — EM simulation (`PalaceSimulator`)

@@ -246,8 +246,9 @@ class HyperparameterTuner:
     ) -> float:
         """Train one cross-validation fold, letting the pruner stop it after any epoch.
 
-        A trial whose training diverges or runs out of memory is pruned: those are
-        properties of the hyperparameters. Any other exception is a bug and propagates.
+        A trial whose training diverges (a non-finite loss, or a predicted S-matrix that
+        has no admittance matrix) or runs out of memory is pruned: those are properties
+        of the hyperparameters. Any other exception is a bug and propagates.
         """
         fold_label = "Hold-out" if self.n_fold_cv == 1 else f"Fold {fold_idx + 1}/{self.n_fold_cv}"
         best_loss = math.inf
@@ -286,6 +287,9 @@ class HyperparameterTuner:
             logger.warning(f"{fold_label} ran out of memory with {hyperparameters}; pruning.")
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
+            raise optuna.exceptions.TrialPruned from e
+        except torch.linalg.LinAlgError as e:
+            logger.warning(f"{fold_label} diverged with {hyperparameters} ({e}); pruning.")
             raise optuna.exceptions.TrialPruned from e
 
         if not math.isfinite(result.best_loss):

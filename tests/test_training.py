@@ -28,6 +28,7 @@ from orca.training.datasets.base_dataset import BaseDataset
 from orca.training.datasets.geo_to_s_param_single_f import (
     GeoToSParamDatasetSingleFrequency,
 )
+from orca.training.losses import s_to_y
 from orca.training.models.mlp import OrcaMLP
 from orca.training.normalize import MinMaxNormalizer, StandardNormalizer
 from orca.training.trainer import (
@@ -258,6 +259,30 @@ def test_tuner_reraises_bugs_instead_of_pruning(result_dir):
 
 def test_tuner_prunes_diverging_trials(result_dir):
     tuner = HyperparameterTuner(_DivergingMLP, _loaded(result_dir), n_fold_cv=2, n_trials=2)
+
+    with pytest.raises(RuntimeError, match="None of the 2 tuning trials completed"):
+        tuner.tune()
+    assert tuner.study is not None
+    assert all(t.state.name == "PRUNED" for t in tuner.study.trials)
+
+
+def _singular_admittance_loss(model):
+    def loss(pred, target, *weights):
+        short = -torch.eye(2, dtype=torch.complex64).expand(len(pred), 2, 2)
+        return (pred - target).abs().mean() + s_to_y(short).abs().mean()
+
+    return loss
+
+
+def test_tuner_prunes_trials_whose_s_matrix_has_no_admittance(result_dir):
+    tuner = HyperparameterTuner(
+        OrcaMLP,
+        _loaded(result_dir),
+        n_fold_cv=2,
+        n_trials=2,
+        max_epochs=1,
+        criterion_factory=_singular_admittance_loss,
+    )
 
     with pytest.raises(RuntimeError, match="None of the 2 tuning trials completed"):
         tuner.tune()

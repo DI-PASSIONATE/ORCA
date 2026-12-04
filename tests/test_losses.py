@@ -21,6 +21,8 @@ from orca.training.datasets.geo_to_s_param_single_f import (
     GeoToSParamDatasetSingleFrequency,
 )
 from orca.training.losses import (
+    ComplexMSELoss,
+    MSEPlusLogCoshLoss,
     SParameterLoss,
     admittance_error,
     first_self_resonance,
@@ -170,6 +172,34 @@ def test_without_terms_the_loss_is_the_data_loss():
     weights = torch.tensor([3.0, 0.0, 0.0, 1.0, 1.0, 1.0])
     per_sample = (pred - target).abs().mean(dim=1)
     assert loss(pred, target, weights) == pytest.approx((per_sample * weights).mean().item())
+
+
+@pytest.mark.parametrize(
+    "data_loss", [ComplexMSELoss(), MSEPlusLogCoshLoss(log_cosh_weight=0.5, mse_weight=2.0)]
+)
+def test_orca_losses_serve_as_data_loss(data_loss):
+    pred, target = torch.randn(6, 8), torch.randn(6, 8)
+    loss = SParameterLoss(data_loss, FlatReImCodec(n_ports=2))
+
+    assert loss(pred, target) == pytest.approx(data_loss(pred, target).item(), rel=1e-6)
+    weights = torch.tensor([3.0, 0.0, 0.0, 1.0, 1.0, 1.0])
+    per_sample = torch.stack(
+        [data_loss(p[None], t[None]) for p, t in zip(pred, target, strict=True)]
+    )
+    assert loss(pred, target, weights) == pytest.approx((per_sample * weights).mean().item())
+    assert data_loss.reduction == "mean"
+
+
+@pytest.mark.parametrize("loss_cls", [ComplexMSELoss, MSEPlusLogCoshLoss])
+def test_orca_losses_reduce_like_torch_losses(loss_cls):
+    pred, target = torch.randn(6, 8), torch.randn(6, 8)
+    elementwise = loss_cls(reduction="none")(pred, target)
+
+    assert elementwise.shape == pred.shape
+    assert loss_cls(reduction="sum")(pred, target) == pytest.approx(elementwise.sum().item())
+    assert loss_cls()(pred, target) == pytest.approx(elementwise.mean().item())
+    with pytest.raises(ValueError, match="reduction"):
+        loss_cls(reduction="max")
 
 
 def test_loss_needs_an_elementwise_data_loss():

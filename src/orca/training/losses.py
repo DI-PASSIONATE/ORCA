@@ -35,18 +35,42 @@ if TYPE_CHECKING:
 CONDUCTANCE_FLOOR = 1e-2
 
 
+_REDUCTIONS = ("none", "mean", "sum")
+
+
+def _check_reduction(reduction: str) -> str:
+    if reduction not in _REDUCTIONS:
+        raise ValueError(f"reduction must be one of {_REDUCTIONS}, got '{reduction}'.")
+    return reduction
+
+
+def _reduce(loss: torch.Tensor, reduction: str) -> torch.Tensor:
+    if reduction == "mean":
+        return loss.mean()
+    if reduction == "sum":
+        return loss.sum()
+    return loss
+
+
 class ComplexMSELoss(nn.Module):
     """Mean squared error over interleaved real/imaginary output pairs.
 
     Equivalent to a plain MSE over the flat vector, but reshapes to (batch, N, 2)
     first so the pairing is explicit.
+
+    Args:
+        reduction (str): ``"mean"``, ``"sum"``, or ``"none"`` for the elementwise
+            error in the shape of the prediction, as in torch's own losses.
     """
+
+    def __init__(self, reduction: str = "mean"):
+        super().__init__()
+        self.reduction = _check_reduction(reduction)
 
     def forward(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
         n = pred.shape[1] // 2
-        pred = pred.view(-1, n, 2)
-        target = target.view(-1, n, 2)
-        return torch.mean((pred - target) ** 2)
+        squared = (pred.view(-1, n, 2) - target.view(-1, n, 2)) ** 2
+        return _reduce(squared.reshape(pred.shape), self.reduction)
 
 
 class MSEPlusLogCoshLoss(nn.Module):
@@ -58,21 +82,24 @@ class MSEPlusLogCoshLoss(nn.Module):
     Args:
         log_cosh_weight (float): Weight applied to the log-cosh term.
         mse_weight (float): Weight applied to the complex MSE term.
+        reduction (str): ``"mean"``, ``"sum"``, or ``"none"`` for the elementwise
+            weighted sum in the shape of the prediction, as in torch's own losses.
     """
 
-    def __init__(self, log_cosh_weight: float = 2.0, mse_weight: float = 1.0):
+    def __init__(
+        self, log_cosh_weight: float = 2.0, mse_weight: float = 1.0, reduction: str = "mean"
+    ):
         super().__init__()
         self.log_cosh_weight = log_cosh_weight
         self.mse_weight = mse_weight
-        self.mse = ComplexMSELoss()
+        self.reduction = _check_reduction(reduction)
+        self.mse = ComplexMSELoss(reduction="none")
 
     def forward(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-        error = pred - target
-        abs_error = torch.abs(error)
-        log_cosh = torch.mean(
-            abs_error + torch.nn.functional.softplus(-2.0 * abs_error) - math.log(2.0)
-        )
-        return self.log_cosh_weight * log_cosh + self.mse_weight * self.mse(pred, target)
+        abs_error = torch.abs(pred - target)
+        log_cosh = abs_error + torch.nn.functional.softplus(-2.0 * abs_error) - math.log(2.0)
+        loss = self.log_cosh_weight * log_cosh + self.mse_weight * self.mse(pred, target)
+        return _reduce(loss, self.reduction)
 
 
 def s_to_y(s: torch.Tensor) -> torch.Tensor:

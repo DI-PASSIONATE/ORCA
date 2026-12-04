@@ -58,8 +58,9 @@ class GDSConverter(PipelineStage):
             overwrite (bool): Delete the Palace model folder first instead of keeping
                 the models an earlier run left there.
             min_element_quality (float): Meshes whose worst element quality (gmsh's
-                minSICN: 1 regular, 0 flat) is at or below this are left out. Flat
-                elements come out at 0 up to rounding, so the default only catches those.
+                minSICN: 1 regular, 0 flat) is at or below this, or undefined, are left
+                out. Flat elements come out at 0 up to rounding, so the default only
+                catches those.
             warn_element_quality (float): Meshes with a worst element quality below this
                 are kept but reported. Meshes that Palace has solved had 6e-4 and more.
         """
@@ -170,7 +171,7 @@ class GDSConverter(PipelineStage):
                 try:
                     geo_name, params, config_name, sim_path, data_dir, quality = future.result()
                     qualities[name] = quality
-                    if quality <= self.min_element_quality:
+                    if not quality > self.min_element_quality:
                         # Palace would stop on this mesh; keep it out of the table
                         continue
                     # Save input parameters to CSV
@@ -220,7 +221,7 @@ class GDSConverter(PipelineStage):
             report = pd.concat([earlier[~earlier["name"].isin(qualities)], report])
         report.to_csv(report_path, index=False)
 
-        flat = sorted(n for n, q in qualities.items() if q <= self.min_element_quality)
+        flat = sorted(n for n, q in qualities.items() if not q > self.min_element_quality)
         poor = sorted(
             n for n, q in qualities.items()
             if self.min_element_quality < q < self.warn_element_quality
@@ -238,8 +239,8 @@ class GDSConverter(PipelineStage):
             logger.warning(
                 f"{len(flat)} of {len(qualities)} meshes contain flat, inverted or corrupt "
                 f"elements (worst quality at or below {self.min_element_quality:g}; -inf: gmsh "
-                f"cannot read the mesh back) and were left out, as Palace cannot solve them. "
-                f"{hint} Samples: {', '.join(flat[:10])}"
+                "cannot read the mesh back; NaN: no mesh or no volume elements) and were left "
+                f"out, as Palace cannot solve them. {hint} Samples: {', '.join(flat[:10])}"
                 f"{' ...' if len(flat) > 10 else ''}. Qualities are in {report_path}."
             )
         if poor:
