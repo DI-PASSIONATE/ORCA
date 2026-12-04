@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `GDSConverter` let meshes without volume elements (quality NaN) through to Palace.
+- Merging Palace results: files in subfolders were not found, mixed `port_Z0` gave an unreadable
+  Touchstone header, de-embedded files switched to 50 Ohm, and a malformed result file ended the
+  process instead of failing that sample. `_dc` files are written only for the `touchstone_type`s
+  that use them.
+- Hyperparameter tuning stopped when a predicted S-matrix had no admittance; the trial is pruned.
+- `ComplexMSELoss` and `MSEPlusLogCoshLoss` take `reduction` and work inside `SParameterLoss`.
+- `s_param_dict_to_network` failed for a single frequency.
+- The docs said the stages' workers are spawned; on Linux they are forked.
+
 ## [2.4.0] - 2026-11-24
 
 ### Added

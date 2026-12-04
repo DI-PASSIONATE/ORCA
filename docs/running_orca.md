@@ -69,7 +69,7 @@ if __name__ == "__main__":
     orca_instance.run(geometry=geometry, num_processes=16, seed=40)
 ```
 
-Wrap the call in `if __name__ == "__main__":` (or a `main()` function) as shown: ORCA starts its worker processes with the `spawn` start method, which re-imports your script in every worker. Without the guard each worker would start its own pipeline.
+Wrap the call in `if __name__ == "__main__":` (or a `main()` function) as shown. On macOS and Windows, Python starts the stages' worker processes with the `spawn` start method, which re-imports your script in every worker; without the guard each worker would start its own pipeline. On Linux the workers are forked and do not re-import the script.
 
 [Pipeline Stages](pipeline.md) describes what each stage does and its options. Results go to `output/<geometry_name>/`.
 

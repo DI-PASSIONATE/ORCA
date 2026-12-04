@@ -16,7 +16,6 @@ import json
 import math
 import os
 import re
-import sys
 
 import numpy as np
 import skrf as rf
@@ -118,10 +117,9 @@ def parse_elmer_results(found_filename, freq, S_dB, S_arg):
         im_s11_column = column_names.index("cmf im 1 1")
 
     if re_s11_column + num_ports**2 != im_s11_column:
-        logger.debug(
-            "Incorrect number of values in data file, does not match port count"
+        raise ValueError(
+            f"{names_filename}: the number of S-parameter columns does not match the port count."
         )
-        sys.exit(1)
 
     # read data file
     data = np.loadtxt(data_filename)
@@ -208,7 +206,7 @@ def parse_palace_csv(input_filename, freq, S_dB, S_arg):
                         b = int(splitted[1])
                         num_ports = max(num_ports, a, b)
 
-                logger.debug("Number of ports: ", num_ports)
+                logger.debug("Number of ports: %s", num_ports)
 
             else:
                 # process data line
@@ -250,7 +248,7 @@ def traverse_directories(path, level=0):
             item_path = os.path.join(path, item)
 
             if os.path.isdir(item_path):
-                traverse_directories(item_path, level + 1)
+                found_datafiles.extend(traverse_directories(item_path, level + 1))
             elif item in ("port-S.csv", "scalar_results.names"):
                 found_datafiles.append(item_path)
 
@@ -345,11 +343,11 @@ def port_deembedding(snp_filename, port_info_available, port_info_data):
         ntwk = rf.Network(snp_filename)
         freq = ntwk.frequency
 
-        # Create a Media object (needed for Media.inductor), z0 defaults to 50 Ohm
-        media = rf.media.DefinedGammaZ0(frequency=freq)
+        z0 = ntwk.z0.copy()
 
         for n, L in enumerate(L_values):
             logger.debug(f"Cascading L= {L * 1e12:.2f} pH at port {n + 1}")
+            media = rf.media.DefinedGammaZ0(frequency=freq, z0=z0[:, n])
             # series inductor
             inductor = media.inductor(L=L)
             # cascade with the main network at port n
@@ -407,20 +405,26 @@ def convert_to_touchstone(workdir, output_dir, touchstone_type: str):
             with open(port_info_filename) as f:
                 port_info_data = json.load(f)
 
-            # Extract all Z0 values
-            Z0_values = [
-                port["Z0"] for port in port_info_data.get("ports", []) if "Z0" in port
-            ]
-            logger.debug("Port Z0 values found:", Z0_values)
+            # One Z0 per port, in port number order (the order of the S-matrix). A port made of
+            # several elements (a tube port) has one entry per element.
+            Z0_by_port = {
+                port.get("portnumber", 0): port["Z0"]
+                for port in port_info_data.get("ports", [])
+                if "Z0" in port
+            }
+            Z0_values = [Z0_by_port[number] for number in sorted(Z0_by_port)]
+            logger.debug("Port Z0 values found: %s", Z0_values)
 
-            Z0_string = str(Z0_values[0])
-            for Z in Z0_values:
-                if Z0_values[0] != Z:
-                    Z0_string = Z0_string + " " + str(Z)
-            # If string is filled, we have a Z0 parameter for Touchstone header line.
-            # For mixed port impedance, we have multiple values there
+            # Touchstone option line: one value if all ports have the same Z0, otherwise one
+            # value per port
+            if not Z0_values:
+                Z0_string = "50"
+            elif all(Z0_values[0] == Z for Z in Z0_values):
+                Z0_string = str(Z0_values[0])
+            else:
+                Z0_string = " ".join(str(Z) for Z in Z0_values)
             port_info_available = True
-            logger.debug("Port impedance for Touchstone header: ", Z0_string)
+            logger.debug("Port impedance for Touchstone header: %s", Z0_string)
 
             # We might also get the model basename from the port information file.
             # This can be useful for Elmer files where the output file and directory
@@ -447,8 +451,9 @@ def convert_to_touchstone(workdir, output_dir, touchstone_type: str):
                 found_filename, freq, S_dB, S_arg
             )
         else:
-            logger.debug("Invalid file, exit")
-            sys.exit(1)
+            raise ValueError(
+                f"{found_filename} is neither a Palace port-S.csv nor an Elmer scalar_results.names."
+            )
 
         data_lines = []
 
@@ -519,7 +524,9 @@ def convert_to_touchstone(workdir, output_dir, touchstone_type: str):
             )
 
         # try DC extrapolation
-        dc_extrapolated_filename = extrapolate_to_DC(output_filename)
+        dc_extrapolated_filename = ""
+        if touchstone_type in ["all", "dc", "dc_deembedded"]:
+            dc_extrapolated_filename = extrapolate_to_DC(output_filename)
 
         # try port-deembedding of port geometry information is available
         if port_info_available:

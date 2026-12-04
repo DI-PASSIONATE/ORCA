@@ -25,7 +25,13 @@ def _tetrahedron_mesh(path, apex_height: float) -> str:
     return str(path)
 
 
-QUALITY = {"good.gds": 0.01, "poor.gds": 5e-5, "flat.gds": -1.7e-14, "corrupt.gds": float("-inf")}
+QUALITY = {
+    "good.gds": 0.01,
+    "poor.gds": 5e-5,
+    "flat.gds": -1.7e-14,
+    "corrupt.gds": float("-inf"),
+    "empty.gds": float("nan"),
+}
 
 
 def _fake_conversion(geometry_name, params, output_dir, gds_filename, stackup_xml,
@@ -50,10 +56,12 @@ def test_flat_meshes_are_left_out_and_reported(tmp_path, monkeypatch, caplog):
     assert sorted(pd.read_csv(context.palace_csv_path)["name"]) == ["good.gds", "poor.gds"]
     report = pd.read_csv(context.mesh_report_path).set_index("name")["worst_element_quality"]
     assert all(
-        report[name] == q or math.isclose(report[name], q, abs_tol=1e-15)
+        report[name] == q
+        or math.isclose(report[name], q, abs_tol=1e-15)
+        or (math.isnan(report[name]) and math.isnan(q))
         for name, q in QUALITY.items()
     )
     messages = " ".join(r.getMessage() for r in caplog.records)
-    assert "2 of 4 meshes contain flat, inverted or corrupt elements" in messages
+    assert "3 of 5 meshes contain flat, inverted or corrupt elements" in messages
     assert "refined_cellsize = 2 µm" in messages
-    assert "1 of 4 meshes have poorly shaped elements" in messages
+    assert "1 of 5 meshes have poorly shaped elements" in messages
