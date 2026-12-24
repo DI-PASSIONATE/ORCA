@@ -269,7 +269,8 @@ class TestOnnxExport:
                 name: np.broadcast_to(value, len(F)).astype(np.float32)[:, None]
                 for name, value in values.items()
             }
-            outputs = dict(zip(names, session.run(names, inputs), strict=True))
+            results = map(np.asarray, session.run(names, inputs))
+            outputs = dict(zip(names, results, strict=True))
             s = TransmissionLine(**options).s(F, 200)
             for i in range(4):
                 for j in range(4):
@@ -327,10 +328,14 @@ class TestTraining:
         samples = training.sample_plan()
         assert len(samples) == 21 * 4 * sum(training.POINTS)
         for sample in samples[::37]:
-            layers = LAYERS[sample.signal], LAYERS[sample.ground]
-            gap = {"side_ground": "side_gap", "even": "pair_gap", "odd": "pair_gap"}
-            options = {gap[sample.kind]: sample.gap} if sample.gap else {}
-            TransmissionLine(*layers, sample.width, margin=sample.margin, **options)
+            TransmissionLine(
+                LAYERS[sample.signal],
+                LAYERS[sample.ground],
+                sample.width,
+                side_gap=sample.gap if sample.kind == "side_ground" else None,
+                pair_gap=sample.gap if sample.kind in {"even", "odd"} else None,
+                margin=sample.margin,
+            )
 
     def test_data_and_solver_describe_the_same_line(self, monkeypatch):
         """In both layer stacks, whose passivation differs above every signal layer."""
@@ -340,10 +345,12 @@ class TestTraining:
             monkeypatch.setattr(module, "WAVE_FREQUENCIES", f)
         data = training.solve(training.Sample("microstrip", 5, 3, 4.0, 0.0, 10.0, False))
         z = data["r"] + 2j * np.pi * f * data["l"]
-        for stackup, (phase, loss) in zip(("nosub", "IHP"), data["wave"], strict=True):
-            options = {"margin": 10.0, "stackup": stackup, "source": "solver"}
-            line = TransmissionLine("TopMetal1", "Metal4", 4.0, **options)
-            static = np.sqrt(z * 2j * np.pi * f * data["c"][STACKUPS.index(stackup)])
+        stacks = STACKUPS.index("nosub"), STACKUPS.index("IHP")
+        for i, (phase, loss) in zip(stacks, data["wave"], strict=True):
+            line = TransmissionLine(
+                "TopMetal1", "Metal4", 4.0, margin=10.0, stackup=STACKUPS[i], source="solver"
+            )
+            static = np.sqrt(z * 2j * np.pi * f * data["c"][i])
             expected = loss * static.real + 1j * phase * static.imag
             np.testing.assert_allclose(line.gamma(f), expected, rtol=1e-6)
 

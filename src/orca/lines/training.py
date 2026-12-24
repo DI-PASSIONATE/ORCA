@@ -20,10 +20,10 @@ import logging
 import multiprocessing
 import os
 from itertools import pairwise, product
-from typing import TYPE_CHECKING, Literal, NamedTuple, get_args
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
 import numpy as np
-from scipy.linalg import lapack
+from scipy.linalg import get_lapack_funcs
 from scipy.stats import qmc
 
 from .cross_section import ModeName, SeriesImpedance, capacitance, cross_section, sg13g2
@@ -186,7 +186,9 @@ def generate_data(path: str, processes: int | None = None, share: slice = slice(
                 del os.environ[name]
             else:
                 os.environ[name] = value
-    data = {name: np.array([result[name] for result in results]) for name in results[0]}
+    data: dict[str, Any] = {
+        name: np.array([result[name] for result in results]) for name in results[0]
+    }
     data["kind"] = np.array([KINDS.index(sample.kind) for sample in samples])
     for k, name in enumerate(Sample._fields[1:], start=1):
         data[name] = np.array([sample[k] for sample in samples])
@@ -407,6 +409,7 @@ def levenberg_marquardt(
         steps: Maximum number of steps.
         progress: Called with the number of the step and the loss after every step.
     """
+    potrf, potrs = get_lapack_funcs(("potrf", "potrs"), (network.parameters,))
     damping, growth, history = 0.0, 2.0, []
     for step in range(steps):
         start = network.parameters.copy()
@@ -417,9 +420,9 @@ def levenberg_marquardt(
         while True:
             system = matrix.copy(order="F")
             system[np.diag_indices(len(system))] = diagonal + damping
-            factor, failed = lapack.dpotrf(system, lower=1, overwrite_a=1, clean=0)
+            factor, failed = potrf(system, lower=1, overwrite_a=1, clean=0)
             if not failed:
-                change = lapack.dpotrs(factor, -gradient, lower=1)[0]
+                change = potrs(factor, -gradient, lower=1)[0]
                 network.parameters[:] = start + change
                 new = _loss(network, target) + decay * (network.parameters @ network.parameters)
                 gain = (loss - new) / (change @ (damping * change - gradient))
@@ -432,7 +435,7 @@ def levenberg_marquardt(
                 return
         history.append(new)
         if progress is not None:
-            progress(step, new)
+            progress(step, float(new))
         if step > 100 and history[-60] < 1.002 * new:
             return
 

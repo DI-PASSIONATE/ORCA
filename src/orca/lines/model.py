@@ -429,7 +429,7 @@ class TransmissionLine:
         """The S-parameters of :meth:`s` as a ``skrf.Network``."""
         import skrf as rf
 
-        frequency = rf.Frequency.from_f(np.atleast_1d(f), unit="hz")
+        frequency = rf.Frequency.from_f(np.atleast_1d(f), unit="Hz")
         return rf.Network(frequency=frequency, s=self.s(f, length, z_ref), z0=z_ref)
 
     def spice(self, length: float, name: str = "tline", fmax: float = 300e9) -> str:
