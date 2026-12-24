@@ -53,8 +53,10 @@ Part = Literal["static", "dispersion"]
 KINDS: tuple[Kind, ...] = get_args(Kind)
 #: Frequencies of R' and L' in the data [Hz].
 FREQUENCIES = 1e9 * np.array(
-    [0.01, 0.03, 0.1, 0.2, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160]
-    + [180, 200, 230, 260, 300, 350, 400, 450, 500]
+    [
+        *(0.01, 0.03, 0.1, 0.2, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 140),
+        *(160, 180, 200, 230, 260, 300, 350, 400, 450, 500),
+    ]
 )
 #: Hidden layers of the networks.
 HIDDEN: dict[Part, tuple[int, ...]] = {"static": (64, 64, 64), "dispersion": (32, 32)}

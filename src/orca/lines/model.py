@@ -42,12 +42,12 @@ LAYERS = tuple(sg13g2().metals)
 #: Bottom [µm], thickness [µm] and conductivity [S/m] of LAYERS.
 METAL = np.array(list(sg13g2().metals.values()))
 #: Trained range of the line width per signal layer [µm]; Metal1 is a ground layer only.
-WIDTH = {name: (0.2, 20.0) for name in LAYERS[1:5]} | {
+WIDTH = dict.fromkeys(LAYERS[1:5], (0.2, 20.0)) | {
     "TopMetal1": (1.64, 30.0),
     "TopMetal2": (2.0, 30.0),
 }
 #: Trained range of the side gap and of the gap of a pair per signal layer [µm].
-GAP = {name: (0.21, 20.0) for name in LAYERS[1:5]} | {
+GAP = dict.fromkeys(LAYERS[1:5], (0.21, 20.0)) | {
     "TopMetal1": (1.64, 30.0),
     "TopMetal2": (2.0, 30.0),
 }
