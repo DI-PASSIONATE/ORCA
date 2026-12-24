@@ -45,6 +45,7 @@ The whole flow is built on open-source tools, from layout to trained model.
 - **GUI and scripting**: click through the pipeline or drive it from Python.
 - **Model sharing**: publish surrogates on the Hugging Face Hub for others to reuse.
 - **Technology-agnostic**: bring your own layer stackup XML.
+- **Transmission lines included**: a trained model of lines in SG13G2 with selectable layers, see [Transmission Lines](https://di-passionate.github.io/ORCA/transmission_lines/).
 
 ORCA builds the model; [COBRA](https://github.com/DI-PASSIONATE/COBRA) uses it to optimize circuits without running EM simulations, and can call back into ORCA's geometry classes to verify a design with EM.
 

@@ -151,7 +151,7 @@ where = ["src"]
 orca = "src/orca"
 
 [tool.setuptools.package-data]
-"orca" = ["**/*.simcfg", "**/*.xml"]
+"orca" = ["**/*.simcfg", "**/*.xml", "**/*.npz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

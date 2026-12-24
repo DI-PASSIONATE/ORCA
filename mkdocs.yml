@@ -24,6 +24,7 @@ nav:
     - Pipeline Stages: pipeline.md
     - Custom Classes: custom_class.md
     - Sharing Models on Hugging Face: sharing_models.md
+    - Transmission Lines: transmission_lines.md
     - Troubleshooting: troubleshooting.md
   - About:
     - Cite ORCA: citing.md
