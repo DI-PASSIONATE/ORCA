@@ -107,7 +107,11 @@ On 3024 random cross-sections the networks have not seen, 50 µm to 1 mm long. T
 
 From 1 GHz on, where the resistance is as large as the reactance, 99 % of the lines are within 0.25 % in the phase constant and 0.7 % in the loss. The largest errors from 60 GHz on, 0.27 % in the phase constant and 2.2 % in the loss, belong to an 11 µm wide line in Metal2 over Metal1 with the smallest gap and little side ground.
 
-[Palace](https://awslabs.github.io/palace/) can compute the wave modes of a cross-section as well. In 300 such runs on 60 random microstrips and coupled pairs at 10 to 500 GHz, the model differs from it by 0.010 % in the phase constant and 0.05 % in the loss in the median, 95 % of the runs are within 0.03 % and 0.2 %, all within 0.08 % and 0.5 %. The figure shows four more lines. In full 3-D simulations of three lines at 100 to 500 GHz, the phase constant is 0.06 to 0.16 % above that of the field solvers on the finest mesh and the loss differs by up to 2.5 %. The offset in the phase shrinks when the mesh is refined.
+[Palace](https://awslabs.github.io/palace/) can compute the wave modes of a cross-section as well. In 300 such runs on 60 random microstrips and coupled pairs at 10 to 500 GHz, the model differs from it by 0.010 % in the phase constant and 0.05 % in the loss in the median, 95 % of the runs are within 0.03 % and 0.2 %, all within 0.08 % and 0.5 %. The figure shows four more lines.
+
+In 75 runs on 19 random lines with a side ground of 5 to 46 µm width, the model is within 0.12 % in the phase constant and 1.2 % in the loss from 60 GHz on, and within 1 % and 4.3 % at 10 GHz. The difference comes from the vias: Palace needs a solid via wall between side ground and ground plane, and this wall also conducts along the line, which the model leaves out. With the same wall, the field solvers agree with Palace within 0.04 % at all frequencies.
+
+In full 3-D simulations of three lines at 100 to 500 GHz, the phase constant is 0.06 to 0.16 % above that of the field solvers on the finest mesh and the loss differs by up to 2.5 %. The offset in the phase shrinks when the mesh is refined.
 
 ![Effective index and loss of four lines from the model and from Palace](transmission_lines.png)
 
@@ -115,6 +119,7 @@ From 1 GHz on, where the resistance is as large as the reactance, 99 % of the li
 
 - Straight, uniform lines. Bends, tees and open ends are not included.
 - Smooth metal of nominal thickness at room temperature, no metal fill.
+- The vias of a side ground tie it to the ground plane, but their own current along the line is not counted. A solid via wall lowers the loss by up to 1 % from 60 GHz on and by a few percent at 10 GHz.
 - The silicon enters through its permittivity only. Beside a narrow ground plane a real line also radiates into the silicon, which adds loss the model does not show.
 - At several hundred GHz the characteristic impedance of a line depends on its definition. The model uses the quasi-static one.
 - The model has not been compared with measured lines yet.

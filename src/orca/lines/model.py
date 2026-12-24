@@ -16,7 +16,7 @@ the training data::
     line.spice(length=200.0)  # subcircuit for ngspice and Xyce
 
 ``source="solver"`` solves the cross-section with the field solvers instead, some 20 s per line.
-With an own :class:`~.cross_section.LayerStack` they also solve lines of another chip process.
+With your own :class:`~.cross_section.LayerStack` they also solve lines of another process.
 """
 
 from __future__ import annotations
@@ -285,7 +285,7 @@ class TransmissionLine:
         stackup: ``IHP`` (process specification), ``passi3D`` (conformal stack of gds2palace),
             ``planar`` (``SG13G2_200um.xml``) or ``nosub`` (planar without silicon).
         source: ``net`` for the trained networks or ``solver`` for the 2-D field solvers.
-        stack: Own layer stack; implies the solver, ``signal`` and ``ground`` are its layers.
+        stack: Your own layer stack; implies the solver, ``signal`` and ``ground`` are its layers.
         dispersion: False leaves out the full-wave correction (quasi-static line).
 
     Raises:
