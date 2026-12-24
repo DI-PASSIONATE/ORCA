@@ -109,7 +109,9 @@ From 1 GHz on, where the resistance is as large as the reactance, 99 % of the li
 
 [Palace](https://awslabs.github.io/palace/) can compute the wave modes of a cross-section as well. In 300 such runs on 60 random microstrips and coupled pairs at 10 to 500 GHz, the model differs from it by 0.010 % in the phase constant and 0.05 % in the loss in the median, 95 % of the runs are within 0.03 % and 0.2 %, all within 0.08 % and 0.5 %. The figure shows four more lines.
 
-In 75 runs on 19 random lines with a side ground of 5 to 46 µm width, the model is within 0.12 % in the phase constant and 1.2 % in the loss from 60 GHz on, and within 1 % and 4.3 % at 10 GHz. The difference comes from the vias: Palace needs a solid via wall between side ground and ground plane, and this wall also conducts along the line, which the model leaves out. With the same wall, the field solvers agree with Palace within 0.04 % at all frequencies.
+In 97 runs on 20 random lines with a side ground of 5 to 48 µm width, the model is within 0.12 % in the phase constant and 1.2 % in the loss from 60 GHz on, and within 1 % and 4.3 % at 10 GHz. The difference comes from the vias: Palace needs a solid via wall between side ground and ground plane, and this wall also conducts along the line, which the model leaves out. With the same wall, the field solvers agree with Palace within 0.04 % at all frequencies.
+
+Below 10 GHz there is a comparison with a second Palace setup that uses a mesh of its own: for five TopMetal2 lines over Metal1, 3 to 25 µm wide, R' and L' of the field solver agree with it within 0.04 % from 0.1 to 20 GHz when both use the same outer boundary.
 
 In full 3-D simulations of three lines at 100 to 500 GHz, the phase constant is 0.06 to 0.16 % above that of the field solvers on the finest mesh and the loss differs by up to 2.5 %. The offset in the phase shrinks when the mesh is refined.
 
