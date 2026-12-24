@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `orca.lines`: a model of transmission lines in SG13G2 with selectable signal and ground layer
+  (microstrip, side ground, coupled pair) from 0 Hz to 500 GHz, with S-parameters, SPICE
+  subcircuit and ONNX export for COBRA. It comes trained and needs neither EM simulations nor
+  PyTorch.
+
 ### Fixed
 
 - `GDSConverter` let meshes without volume elements (quality NaN) through to Palace.

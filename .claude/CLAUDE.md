@@ -27,6 +27,8 @@ ONNX models are consumed by COBRA (`../COBRA`), which reads the
   Apptainer, Slurm), and Touchstone result merging.
 - `src/orca/training/`: models, datasets, output codecs, basis expansions,
   physics guarantees, trainer, tuner, ONNX wrapper, predictors.
+- `src/orca/lines/`: the ready-made transmission-line model with its 2-D field solvers,
+  training, SPICE and ONNX export; independent of the pipeline, torch only in `onnx_export.py`.
 - `src/orca/gui/`: PySide6 pipeline window and widgets; `orca` with no
   arguments launches it. There is no CLI beyond that.
 - `examples/main.py`: the canonical pipeline script; `examples/slurm_runs/`:

@@ -56,6 +56,7 @@ description: >-
 - Understand the stages: [Pipeline Stages](pipeline.md).
 - Bring your own geometry: [Custom Classes](custom_class.md).
 - Publish a trained model: [Sharing Models on Hugging Face](sharing_models.md).
+- Need a transmission line in SG13G2: [Transmission Lines](transmission_lines.md), ready to use without any simulation.
 - API details: see the source and docstrings in [`src/orca/`](https://github.com/DI-PASSIONATE/ORCA/tree/main/src/orca).
 
 ## Core Concepts
